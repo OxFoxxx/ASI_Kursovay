@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Repair Management System</title>
+        <link rel="icon" type="image/x-icon" href="/static/favicon.png">
+    <link rel="stylesheet" href="/static/css/style.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+
+<!-- ЭКРАН ЛОГИНА -->
+<div id="login-screen" class="login-wrapper"
+     style="position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background-color: #f8fafc; display: flex; justify-content: center; align-items: center; z-index: 9999;">
+    <div class="login-box"
+         style="background: white; padding: 2.5rem; border-radius: 0.75rem; box-shadow: 0 10px 15px -3px rgba(0,0,0,0.1); width: 100%; max-width: 400px; border: 1px solid #e2e8f0;">
+        <div class="logo" style="text-align: center; margin-bottom: 2rem;">
+            <h1 style="font-size: 1.5rem; font-weight: 600; color: #3b82f6;">Добро пожаловать в ASI</h1>
+            <p style="color: #475569; margin-top: 0.5rem;">Вход в систему</p>
+        </div>
+        <form id="login-form">
+            <div class="form-group" style="margin-bottom: 1rem;">
+                <label for="login-username"
+                       style="display: block; margin-bottom: 0.5rem; font-size: 0.875rem; color: #475569;">Логин</label>
+                <input type="text" id="login-username" required placeholder="Введите имя пользователя"
+                       style="width: 100%; padding: 0.75rem; border: 1px solid #e2e8f0; border-radius: 0.375rem; box-sizing: border-box;">
+            </div>
+            <div class="form-group" style="margin-bottom: 1.5rem;">
+                <label for="login-password"
+                       style="display: block; margin-bottom: 0.5rem; font-size: 0.875rem; color: #475569;">Пароль</label>
+                <input type="password" id="login-password" required placeholder="Введите пароль"
+                       style="width: 100%; padding: 0.75rem; border: 1px solid #e2e8f0; border-radius: 0.375rem; box-sizing: border-box;">
+            </div>
+            <div id="login-error" class="error"
+                 style="display: none; padding: 0.5rem; margin-bottom: 1rem; font-size: 0.875rem; color: #ef4444; background: #fee2e2; border-radius: 0.375rem; text-align: center;"></div>
+            <button type="submit" class="btn-primary"
+                    style="width: 100%; padding: 0.75rem; background: #3b82f6; color: white; border: none; border-radius: 0.375rem; font-weight: 500; cursor: pointer; display: flex; justify-content: center; align-items: center; text-align: center;">
+                Войти
+            </button>
+        </form>
+    </div>
+</div>
+
+<!-- ОСНОВНОЕ ПРИЛОЖЕНИЕ -->
+<div id="main-app" style="display: none;">
+    <div class="container">
+        <!-- Header -->
+        <header class="header">
+            <div class="logo">
+                <h1>ASI</h1>
+            </div>
+            <nav class="nav">
+                <button class="nav-btn active" data-tab="dashboard">Дашборд</button>
+                <button class="nav-btn" data-tab="orders">Все Заказы</button>
+                <button class="nav-btn" data-tab="clients">Клиенты</button>
+                <button class="nav-btn" data-tab="free-orders">Свободные заказы</button>
+                <button class="nav-btn" data-tab="my-orders">Заказы в работе</button>
+                <button class="nav-btn" data-tab="devices">Устройства</button>
+                <button class="nav-btn" data-tab="services-list">Прайс-лист</button>
+                <button class="nav-btn" data-tab="analytics">Аналитика</button>
+                <button class="nav-btn" data-tab="purchase-requests">Заявки</button>
+                <button class="nav-btn" data-tab="parts">Склад</button>
+                <button class="nav-btn" data-tab="completed-orders">Завершенные</button>
+                <button class="nav-btn" data-tab="cancelled-orders">Отмененные</button>
+                <button class="nav-btn" data-tab="suppliers">Поставщики</button>
+                <button class="nav-btn" data-tab="completed-requests">Выполненные заявки</button>
+            </nav>
+            <div class="user-profile" style="display: flex; align-items: center; gap: 1rem;">
+    <!-- Обертка для текста: имя и роль будут друг под другом -->
+    <div style="display: flex; flex-direction: column; align-items: flex-end;">
+        <span id="current-user-name" style="font-weight: 600; color: var(--text-primary); line-height: 1.2;"></span>
+        <span id="current-user-role" style="font-size: 0.75rem; color: #64748b; font-style: italic;"></span>
+    </div>
+
+    <button class="btn-secondary" onclick="logout()" style="padding: 0.25rem 0.75rem; font-size: 0.75rem;">
+        Выйти
+    </button>
+</div>
+        </header>
+
+        <!-- Dashboard Tab -->
+        <div id="dashboard" class="tab-content active">
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <h3>Всего заказов</h3>
+                    <p id="total-orders">0</p>
+                </div>
+                <div class="stat-card">
+                    <h3>В работе</h3>
+                    <p id="in-progress">0</p>
+                </div>
+                <div class="stat-card">
+                    <h3>Завершено</h3>
+                    <p id="completed">0</p>
+                </div>
+                <div class="stat-card">
+                    <h3>Новые</h3>
+                    <p id="new-orders">0</p>
+                </div>
+            </div>
+
+            <div class="recent-orders">
+                <h2>Последние заказы</h2>
+                <div id="recent-orders-list"></div>
+            </div>
+        </div>
+
+        <!-- Orders Tab (Все заказы для админа) -->
+        <div id="orders" class="tab-content">
+            <div class="tab-header">
+                <h2>Управление заказами</h2>
+                <div class="header-buttons">
+                    <div class="export-buttons">
+                        <button class="btn-export" onclick="exportDocument('orders_list', null, 'xlsx')">Excel</button>
+                        <button class="btn-export" onclick="exportDocument('certificate', null, 'pdf')">Сертификат
+                        </button>
+                    </div>
+                    <button class="btn-primary" onclick="showAddOrderModal()">+ Новый заказ</button>
+                </div>
+            </div>
+
+            <!-- Панель сортировки и фильтрации -->
+            <div class="filters-panel">
+                <div class="filters-row">
+                    <div class="filter-group">
+                        <input type="text" id="search-orders" placeholder="Поиск по заказам..."
+                               onkeyup="searchOrders()">
+                    </div>
+
+                    <div class="filter-group">
+                        <label>Статус:</label>
+                        <select id="status-filter" onchange="applyFilter('status', this.value)">
+                            <option value="">Все активные</option>
+                            <option value="new">Новый</option>
+                            <option value="in_progress">В работе</option>
+                        </select>
+                    </div>
+
+                    <div class="filter-group">
+                        <label>Приоритет:</label>
+                        <select id="priority-filter" onchange="applyFilter('priority', this.value)">
+                            <option value="">Все приоритеты</option>
+                            <option value="low">Низкий</option>
+                            <option value="high">Высокий</option>
+                            <option value="medium">Средний</option>
+                        </select>
+                    </div>
+
+                    <button class="btn-secondary" onclick="clearFilters()">Сбросить фильтры</button>
+                </div>
+
+                <div class="sorting-row">
+                    <span>Сортировка:</span>
+                    <button class="sort-btn" data-sort="created_at" onclick="applySort('created_at')">По дате создания
+                    </button>
+                    <button class="sort-btn" data-sort="updated_at" onclick="applySort('updated_at')">По дате
+                        обновления
+                    </button>
+                    <button class="sort-btn" data-sort="status" onclick="applySort('status')">По статусу</button>
+                    <button class="sort-btn" data-sort="priority" onclick="applySort('priority')">По приоритету</button>
+                    <button class="sort-btn" data-sort="estimated_cost" onclick="applySort('estimated_cost')">По
+                        стоимости
+                    </button>
+                </div>
+            </div>
+
+            <div id="orders-list"></div>
+        </div>
+
+        <!-- Free Orders Tab (Свободные заказы для мастера) -->
+        <div id="free-orders" class="tab-content">
+            <div class="tab-header">
+                <h2>Свободные заказы (Новые)</h2>
+            </div>
+            <div id="free-orders-list"></div>
+        </div>
+
+        <!-- My Orders Tab (Заказы в работе для мастера) -->
+        <div id="my-orders" class="tab-content">
+            <div class="tab-header">
+                <h2>Мои заказы в работе</h2>
+            </div>
+            <div id="my-orders-list"></div>
+        </div>
+
+        <!-- Completed Orders Tab -->
+        <div id="completed-orders" class="tab-content">
+            <div class="tab-header">
+                <h2>Архив: Завершенные заказы</h2>
+            </div>
+            <div id="completed-orders-list"></div>
+        </div>
+        <div id="cancelled-orders" class="tab-content">
+            <div class="tab-header">
+                <h2>Отмененные заказы</h2>
+            </div>
+            <div id="cancelled-orders-list"></div>
+        </div>
+
+        <!-- Clients Tab -->
+        <div id="clients" class="tab-content">
+            <div class="tab-header">
+                <h2>Клиенты</h2>
+                <button class="btn-primary" onclick="showAddClientModal()">+ Новый клиент</button>
+            </div>
+            <div id="clients-list"></div>
+        </div>
+
+        <!-- Devices Tab -->
+        <div id="devices" class="tab-content">
+            <div class="tab-header">
+                <h2>Устройства</h2>
+                <button id="btn-add-device" class="btn-primary" onclick="showAddDeviceModal()">+ Новое устройство
+                </button>
+            </div>
+            <div id="devices-list"></div>
+        </div>
+
+        <!-- Parts Tab (Склад) -->
+        <div id="parts" class="tab-content">
+            <div class="tab-header">
+                <h2>Склад запчастей</h2>
+            </div>
+            <div id="parts-list" class="stats-grid"></div>
+        </div>
+
+        <!-- Purchase Requests Tab -->
+        <div id="purchase-requests" class="tab-content">
+            <div class="tab-header">
+                <h2>Заявки на закупку запчастей</h2>
+                <button id="btn-new-request" class="btn-primary" onclick="showAddPurchaseRequestModal()">+ Запросить
+                    деталь
+                </button>
+            </div>
+            <div id="purchase-requests-list"></div>
+        </div>
+
+        <!-- Completed Requests Tab -->
+        <div id="completed-requests" class="tab-content">
+            <div class="tab-header">
+                <h2>Выполненные заявки</h2>
+            </div>
+            <div id="completed-requests-list"></div>
+        </div>
+
+        <!-- Suppliers Tab -->
+        <div id="suppliers" class="tab-content">
+            <div class="tab-header">
+                <h2>Поставщики</h2>
+            </div>
+            <div id="suppliers-list"><p style="color: var(--text-secondary);">Раздел в разработке...</p></div>
+        </div>
+
+        <!-- ВАЖНО: ДОБАВЛЕНА НЕДОСТАЮЩАЯ ВКЛАДКА "ПРАЙС-ЛИСТ" -->
+        <!-- Services List Tab (Прайс-лист) -->
+        <div id="services-list" class="tab-content">
+            <div class="tab-header">
+                <h2>Прайс-лист (Услуги)</h2>
+                <button class="btn-primary" onclick="showAddServiceModal()">+ Новая услуга</button>
+            </div>
+            <div id="services-grid" class="stats-grid"></div>
+        </div>
+
+        <!-- Analytics Tab -->
+        <div id="analytics" class="tab-content">
+            <div class="tab-header">
+                <h2>Аналитика и Отчетность</h2>
+            </div>
+            <div class="stats-grid" id="analytics-grid">
+                <!-- Заполняется из JS -->
+            </div>
+
+            <!-- Блок для графиков -->
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(400px, 1fr)); gap: 2rem; margin-top: 2rem;">
+                <!-- Карточка 1: Статусы заказов -->
+                <div style="background: white; padding: 1.5rem; border-radius: 0.75rem; border: 1px solid var(--border-light); box-shadow: var(--shadow-sm);">
+                    <h3 style="margin-bottom: 1rem; text-align: center;">Статусы заказов</h3>
+                    <div style="position: relative; height: 300px; width: 100%;">
+                        <canvas id="statusChart"></canvas>
+                    </div>
+                </div>
+
+                <!-- Карточка 2: Топ услуг -->
+                <div style="background: white; padding: 1.5rem; border-radius: 0.75rem; border: 1px solid var(--border-light); box-shadow: var(--shadow-sm);">
+                    <h3 style="margin-bottom: 1rem; text-align: center;">Топ популярных услуг</h3>
+                    <div style="position: relative; height: 300px; width: 100%;">
+                        <canvas id="servicesChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Модальное окно -->
+        <div id="modal" class="modal">
+            <div class="modal-content">
+                <span class="close">&times;</span>
+                <div id="modal-body"></div>
+            </div>
+        </div>
+
+    </div> <!-- Закрытие .container -->
+</div> <!-- Закрытие #main-app -->
+
+<script src="/static/js/script.js"></script>
+</body>
+</html>
